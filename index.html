@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MVP Mart Manager</title>
+  <style>
+    :root{ --bg:#071226; --card:#0d1724; --muted:#94a3b8; --accent:#06b6d4; --accent-2:#7c3aed; --success:#16a34a; --danger:#ef4444; --glass: rgba(255,255,255,0.03); --radius:12px; font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial; }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;height:100%;background:linear-gradient(180deg,#041022 0%, #071226 100%);color:#e6eef6}
+    .app{max-width:1100px;margin:18px auto;padding:12px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700;color:#021022;font-size:18px}
+    h1{margin:0;font-size:18px}
+    .lead{margin:0;color:var(--muted);font-size:13px}
+
+    nav{margin-top:14px;background:transparent;display:flex;gap:8px}
+    .tab{padding:10px 14px;border-radius:10px;background:transparent;border:1px solid transparent;cursor:pointer;font-size:14px}
+    .tab.active{background:linear-gradient(90deg, rgba(255,255,255,0.02), transparent);border-color:rgba(255,255,255,0.03)}
+
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:16px;margin-top:14px}
+    .panel{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+
+    /* responsive */
+    @media (max-width:980px){ .grid{grid-template-columns:1fr} .aside-hidden{display:none} }
+
+    /* products list */
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit}
+    .actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px}
+    button{background:var(--accent);color:#021022;padding:10px 12px;border-radius:8px;border:none;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+
+    table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+    th,td{padding:10px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.03)}
+    th{color:var(--muted);font-size:12px}
+    .small{font-size:13px;color:var(--muted)}
+
+    .stat-grid{display:flex;gap:10px;margin-top:8px}
+    .stat{flex:1;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent)}
+    .stat h3{margin:0}
+
+    /* cart */
+    .tag{display:inline-block;padding:6px 8px;border-radius:999px;background:var(--glass);color:var(--muted);font-size:12px}
+
+    /* modal / invoice */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(rgba(2,6,23,0.6), rgba(2,6,23,0.6));padding:10px}
+    .modal.show{display:flex}
+    .modal-card{width:900px;max-width:98%;background:#fff;color:#021022;border-radius:12px;padding:18px}
+
+    /* footer */
+    footer{margin-top:12px;text-align:center;color:var(--muted);font-size:13px}
+
+    /* mobile tweaks */
+    @media (max-width:480px){ .row{grid-template-columns:1fr} .logo{width:44px;height:44px;font-size:16px} .tab{padding:8px 10px;font-size:13px} }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">MVP</div>
+        <div>
+          <h1>MVP Mart Manager</h1>
+          <div class="lead">Complete Store & Inventory Management </div>
+        </div>
+      </div>
+      <div class="small">Secure · LocalStorage · 5% GST · Printable invoices</div>
+    </header>
+
+    <nav id="nav">
+      <div class="tab active" data-view="dashboard">Dashboard</div>
+      <div class="tab" data-view="products">Products & Stocks</div>
+      <div class="tab" data-view="billing">Billing / POS</div>
+      <div class="tab" data-view="settings">Settings</div>
+    </nav>
+
+    <div class="grid">
+      <main>
+        <!-- Dashboard -->
+        <section id="dashboard" class="panel view">
+          <h2 style="margin:0">Dashboard</h2>
+          <div class="small">Overview & analytics</div>
+          <div class="stat-grid">
+            <div class="stat"><h3 id="dashTotalProducts">0</h3><div class="small">Products</div></div>
+            <div class="stat"><h3 id="dashStockValue">₹0.00</h3><div class="small">Stock value</div></div>
+            <div class="stat"><h3 id="dashSoldCount">0</h3><div class="small">Items sold</div></div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:220px" class="panel">
+              <h4 style="margin:0">Top Selling</h4>
+              <div id="topSelling" class="small" style="margin-top:8px">No sales yet</div>
+            </div>
+            <div style="width:300px;min-width:220px" class="panel">
+              <h4 style="margin:0">Low / Sold-out Alerts</h4>
+              <div id="alerts" class="small" style="margin-top:8px">No alerts</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px" class="panel">
+            <h4 style="margin:0">Sales Snapshot (last 7 entries)</h4>
+            <canvas id="salesChart" width="600" height="140" style="display:block;margin-top:8px;width:100%;height:140px"></canvas>
+          </div>
+        </section>
+
+        <!-- Products -->
+        <section id="products" class="panel view" style="display:none">
+          <h2 style="margin:0">Products & Stocks</h2>
+          <div class="small">Add, edit, and manage inventory</div>
+
+          <form id="productForm" style="margin-top:12px">
+            <div class="row">
+              <div>
+                <label>Product Name</label>
+                <input id="pName" required />
+              </div>
+              <div>
+                <label>SKU / Code</label>
+                <input id="pSKU" />
+              </div>
+              <div>
+                <label>Price (₹)</label>
+                <input id="pPrice" type="number" min="0" step="0.01" required />
+              </div>
+              <div>
+                <label>Quantity</label>
+                <input id="pQty" type="number" min="0" step="1" required />
+              </div>
+            </div>
+            <div style="margin-top:8px">
+              <label>Description (optional)</label>
+              <textarea id="pDesc" rows="2"></textarea>
+            </div>
+            <div class="actions">
+              <button type="button" class="ghost" id="pClear">Clear</button>
+              <button type="submit" id="pSave">Add Product</button>
+            </div>
+          </form>
+
+          <div style="margin-top:12px;overflow:auto;max-height:420px">
+            <table id="productTable"><thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Value</th><th>Actions</th></tr></thead><tbody></tbody></table>
+          </div>
+        </section>
+
+        <!-- Billing -->
+        <section id="billing" class="panel view" style="display:none">
+          <h2 style="margin:0">Billing / POS</h2>
+          <div class="small">Create invoice — customer details optional, GST 5% applied automatically</div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <select id="posSelect" style="min-width:220px;padding:8px;border-radius:8px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,0.03)"></select>
+            <input id="posQty" type="number" min="1" value="1" style="width:100px;padding:8px;border-radius:8px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,0.03)" />
+            <button id="posAdd">Add to Cart</button>
+            <button id="posClear" class="ghost">Clear Cart</button>
+            <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+              <div class="tag" id="posCount">Cart: 0</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:260px" class="panel">
+              <h4 style="margin:0">Cart</h4>
+              <div style="margin-top:8px"><table id="cartTable"><thead><tr><th>Item</th><th>Price</th><th>Qty</th><th>Sub</th><th></th></tr></thead><tbody></tbody></table></div>
+            </div>
+            <div style="width:320px;min-width:260px" class="panel">
+              <h4 style="margin:0">Customer (optional)</h4>
+              <div style="margin-top:8px">
+                <label>Name</label><input id="custName" />
+                <label>Phone</label><input id="custPhone" />
+                <label>Email</label><input id="custEmail" />
+                <label>Address</label><textarea id="custAddress" rows="2"></textarea>
+                <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+                  <button id="generateBill">Generate Bill</button>
+                  <button id="saveSale" class="ghost">Save Sale (no print)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Settings -->
+        <section id="settings" class="panel view" style="display:none">
+          <h2 style="margin:0">Settings & Data</h2>
+          <div class="small">Export / import data, reset application, sample data</div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+            <button id="exportBtn" class="ghost">Export JSON</button>
+            <button id="importBtn" class="ghost">Import JSON</button>
+            <input id="fileInput" type="file" accept="application/json" style="display:none" />
+            <button id="resetBtn" class="ghost">Reset All Data</button>
+            <button id="sampleBtn" class="ghost">Load Sample Data</button>
+          </div>
+        </section>
+
+      </main>
+
+      <aside class="aside-hidden">
+        <div class="panel">
+          <h4 style="margin:0">Quick Stats</h4>
+          <div class="small" style="margin-top:8px">Products: <span id="asideProducts">0</span></div>
+          <div class="small">Stock value: <span id="asideValue">₹0.00</span></div>
+          <div class="small">Sold items: <span id="asideSold">0</span></div>
+          <div style="margin-top:10px">
+            <h4 style="margin:0">Recent Activity</h4>
+            <div id="recent" class="small" style="margin-top:8px">No activity</div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <h4 style="margin:0">About</h4>
+          <div class="small" style="margin-top:8px">MVP Mart Manager — It is a smart and easy-to-use store management system.
+Manage products, stock, sales, and billing in one place with real-time updates and automatic 5% GST.</div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>Made by MVP Mart Manager<br>© 2025 MVP Mart Manager. All rights reserved.</footer>
+  </div>
+
+  <!-- Invoice Modal -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-card" id="modalCard"></div>
+  </div>
+
+<script>
+// Single-file MVP Mart Manager 
+const LS_PRODUCTS = 'mvp_products_v1';
+const LS_SALES = 'mvp_sales_v1';
+let products = [];
+let sales = [];
+let cart = [];
+
+// DOM refs
+const tabs = document.querySelectorAll('.tab');
+const views = document.querySelectorAll('.view');
+const productTableBody = document.querySelector('#productTable tbody');
+const pForm = document.getElementById('productForm');
+const pName = document.getElementById('pName');
+const pSKU = document.getElementById('pSKU');
+const pPrice = document.getElementById('pPrice');
+const pQty = document.getElementById('pQty');
+const pDesc = document.getElementById('pDesc');
+const pSave = document.getElementById('pSave');
+const pClear = document.getElementById('pClear');
+
+const posSelect = document.getElementById('posSelect');
+const posQty = document.getElementById('posQty');
+const posAdd = document.getElementById('posAdd');
+const posCount = document.getElementById('posCount');
+const cartTableBody = document.querySelector('#cartTable tbody');
+const posClear = document.getElementById('posClear');
+const generateBillBtn = document.getElementById('generateBill');
+const saveSaleBtn = document.getElementById('saveSale');
+const custName = document.getElementById('custName');
+const custPhone = document.getElementById('custPhone');
+const custEmail = document.getElementById('custEmail');
+const custAddress = document.getElementById('custAddress');
+
+const dashTotalProducts = document.getElementById('dashTotalProducts');
+const dashStockValue = document.getElementById('dashStockValue');
+const dashSoldCount = document.getElementById('dashSoldCount');
+const alertsEl = document.getElementById('alerts');
+const topSellingEl = document.getElementById('topSelling');
+const recentEl = document.getElementById('recent');
+const asideProducts = document.getElementById('asideProducts');
+const asideValue = document.getElementById('asideValue');
+const asideSold = document.getElementById('asideSold');
+
+const exportBtn = document.getElementById('exportBtn');
+const importBtn = document.getElementById('importBtn');
+const fileInput = document.getElementById('fileInput');
+const resetBtn = document.getElementById('resetBtn');
+const sampleBtn = document.getElementById('sampleBtn');
+
+const modal = document.getElementById('modal');
+const modalCard = document.getElementById('modalCard');
+const salesChart = document.getElementById('salesChart');
+const salesCtx = salesChart.getContext('2d');
+
+// helpers
+const uid = ()=> 'p_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6);
+const money = v=> '₹'+Number(v||0).toFixed(2);
+
+function load(){
+  products = JSON.parse(localStorage.getItem(LS_PRODUCTS) || '[]');
+  sales = JSON.parse(localStorage.getItem(LS_SALES) || '[]');
+  renderAll();
+}
+
+function save(){ localStorage.setItem(LS_PRODUCTS, JSON.stringify(products)); localStorage.setItem(LS_SALES, JSON.stringify(sales)); }
+
+// Navigation
+tabs.forEach(t=> t.addEventListener('click', ()=>{ tabs.forEach(x=>x.classList.remove('active')); t.classList.add('active'); const v = t.dataset.view; views.forEach(s=> s.style.display = s.id===v? 'block' : 'none'); }));
+
+// Products render
+function renderProducts(){
+  productTableBody.innerHTML='';
+  products.forEach(p=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${escapeHtml(p.name)}</strong><div class='small'>${escapeHtml(p.sku||'')}</div></td>
+      <td>${money(p.price)}</td>
+      <td>${p.qty>0? p.qty : '<span style="color:'+ (p.qty==0? 'var(--danger)':'var(--muted)') +'">Sold out</span>'}</td>
+      <td>${money(p.price * p.qty)}</td>
+      <td style='white-space:nowrap'><button class='ghost' data-id='${p.id}' data-action='edit'>Edit</button> <button class='ghost' data-id='${p.id}' data-action='del'>Delete</button></td>
+    `;
+    productTableBody.appendChild(tr);
+  });
+  // attach
+  productTableBody.querySelectorAll('button').forEach(b=> b.addEventListener('click', e=>{
+    const id = b.dataset.id; const action = b.dataset.action;
+    if(action==='edit') editProduct(id); else if(action==='del') deleteProduct(id);
+  }));
+  renderSelect(); renderDashboard();
+}
+
+function renderSelect(){
+  posSelect.innerHTML=''; const o = document.createElement('option'); o.value=''; o.textContent='Select product...'; posSelect.appendChild(o);
+  products.forEach(p=>{ const opt = document.createElement('option'); opt.value=p.id; opt.textContent = `${p.name} — ${money(p.price)} — ${p.qty} in stock`; posSelect.appendChild(opt); });
+}
+
+function editProduct(id){ const p = products.find(x=>x.id===id); if(!p) return; pName.value=p.name; pSKU.value=p.sku||''; pPrice.value=p.price; pQty.value=p.qty; pDesc.value=p.desc||''; pSave.dataset.editId = id; pSave.textContent='Save Changes'; }
+function deleteProduct(id){ const p = products.find(x=>x.id===id); if(!p) return; if(!confirm('Delete '+p.name+'?')) return; products = products.filter(x=>x.id!==id); save(); addActivity('Deleted product: '+p.name); renderProducts(); }
+
+pForm.addEventListener('submit', e=>{ e.preventDefault(); const id = pSave.dataset.editId; const name = pName.value.trim(); const sku = pSKU.value.trim(); const price = parseFloat(pPrice.value)||0; const qty = parseInt(pQty.value)||0; const desc = pDesc.value.trim(); if(!name){alert('Enter product name');return}
+  if(id){ const p = products.find(x=>x.id===id); if(!p) return; p.name=name; p.sku=sku; p.price=price; p.qty=qty; p.desc=desc; delete pSave.dataset.editId; pSave.textContent='Add Product'; addActivity('Updated product: '+name);
+  } else { products.unshift({id:uid(), name, sku, price, qty, desc, lowAlert:5}); addActivity('Added product: '+name); }
+  save(); renderProducts(); pForm.reset(); });
+
+pClear.addEventListener('click', ()=>{ pForm.reset(); delete pSave.dataset.editId; pSave.textContent='Add Product'; });
+
+// Cart and POS
+function addToCart(){ const pid = posSelect.value; if(!pid){ alert('Choose product'); return } const p = products.find(x=>x.id===pid); if(!p) return; const q = parseInt(posQty.value)||1; if(q<=0){ alert('Enter qty'); return } if(p.qty < q){ if(!confirm('Not enough stock. Add anyway?')) return }
+  const existing = cart.find(c=>c.id===pid); if(existing) existing.qty += q; else cart.push({id:pid,name:p.name,price:p.price,qty:q}); renderCart(); }
+
+function renderCart(){ cartTableBody.innerHTML=''; let total=0; cart.forEach((c,i)=>{ const sub=c.price*c.qty; total+=sub; const tr=document.createElement('tr'); tr.innerHTML=`<td>${escapeHtml(c.name)}</td><td>${money(c.price)}</td><td>${c.qty}</td><td>${money(sub)}</td><td><button class='ghost' data-i='${i}'>Remove</button></td>`; cartTableBody.appendChild(tr); });
+  cartTableBody.querySelectorAll('button').forEach(b=> b.addEventListener('click', e=>{ cart.splice(parseInt(b.dataset.i),1); renderCart(); })); posCount.textContent = 'Cart: '+cart.length; }
+
+posAdd.addEventListener('click', addToCart); posClear.addEventListener('click', ()=>{ cart=[]; renderCart(); });
+
+// Billing
+function buildInvoice(items, customer){ const number = 'INV'+Date.now().toString().slice(-6); const subtotal = items.reduce((s,i)=> s + (i.price*i.qty),0); const gst = +(subtotal * 0.05).toFixed(2); const total = +(subtotal + gst).toFixed(2); return {number, items, subtotal, gst, total, date: new Date().toISOString(), customer}; }
+
+function showInvoiceHTML(inv){ const cust = inv.customer || {}; let html = `<div style='padding:12px'>`; html += `<div style='display:flex;justify-content:space-between;align-items:center'><div><strong>MVP Mart Manager</strong><div class='small'>Invoice #: ${inv.number}</div></div><div class='small'>Date: ${new Date(inv.date).toLocaleString()}<br>GST: 5% included</div></div>`; if(cust.name||cust.phone||cust.email||cust.address){ html += `<div style='margin-top:8px'><strong>Customer:</strong><div class='small'>${escapeHtml(cust.name||'')} ${escapeHtml(cust.phone||'')} ${escapeHtml(cust.email||'')}</div><div class='small'>${escapeHtml(cust.address||'')}</div></div>`; } html += `<table style='width:100%;margin-top:12px;border-collapse:collapse'><thead><tr style='text-align:left'><th>Item</th><th>Price</th><th>Qty</th><th>Sub</th></tr></thead><tbody>${inv.items.map(it=>`<tr><td>${escapeHtml(it.name)}</td><td>${money(it.price)}</td><td>${it.qty}</td><td>${money(it.price*it.qty)}</td></tr>`).join('')}</tbody></table>`; html += `<div style='margin-top:12px;text-align:right' class='small'>Subtotal: ${money(inv.subtotal)}<br>GST (5%): ${money(inv.gst)}<h3 style='margin:6px 0;'>Total: ${money(inv.total)}</h3></div>`; html += `<div style='display:flex;gap:8px;justify-content:flex-end;margin-top:12px'><button id='printInv'>Print/Save PDF</button><button id='closeInv' class='ghost'>Close</button></div>`; html += `</div>`; return html; }
+
+function finalizeSale(print=true){ if(cart.length===0){ alert('Cart is empty'); return } const customer = { name: custName.value.trim(), phone: custPhone.value.trim(), email: custEmail.value.trim(), address: custAddress.value.trim() }; const inv = buildInvoice(cart, customer); // reduce stock
+  inv.items.forEach(it=>{ const p = products.find(x=>x.id===it.id); if(p){ p.qty = Math.max(0, p.qty - it.qty); } });
+  sales.unshift({id:inv.number, ...inv}); save(); addActivity('Sale: '+inv.number+' — '+money(inv.total)); cart=[]; renderCart(); renderProducts(); showModalInvoice(inv);
+}
+
+generateBillBtn.addEventListener('click', ()=> finalizeSale(true));
+saveSaleBtn.addEventListener('click', ()=> finalizeSale(false));
+
+function showModalInvoice(inv){ modal.classList.add('show'); modalCard.innerHTML = showInvoiceHTML(inv); document.getElementById('printInv').addEventListener('click', ()=>{ const w = window.open('','_blank'); w.document.write(modalCard.innerHTML); w.print(); w.close(); modal.classList.remove('show'); }); document.getElementById('closeInv').addEventListener('click', ()=> modal.classList.remove('show')); }
+modal.addEventListener('click', e=>{ if(e.target===modal) modal.classList.remove('show'); });
+
+// Dashboard & stats
+function renderDashboard(){ dashTotalProducts.textContent = products.length; const totalVal = products.reduce((s,p)=> s + (p.price*p.qty),0); dashStockValue.textContent = money(totalVal); dashSoldCount.textContent = sales.reduce((s,inv)=> s + inv.items.reduce((a,i)=>a+i.qty,0),0);
+  asideProducts.textContent = products.length; asideValue.textContent = money(totalVal); asideSold.textContent = dashSoldCount.textContent;
+  // alerts
+  const low = products.filter(p=> p.qty <= (p.lowAlert||5)); alertsEl.textContent = low.length? low.map(p=> p.name + ' — '+ (p.qty>0? p.qty+' left':'Sold out')).join('\n') : 'No alerts';
+  // top selling
+  const counts = {};
+  sales.slice(0,50).forEach(inv=> inv.items.forEach(it=> counts[it.id] = (counts[it.id]||0) + it.qty));
+  const sorted = Object.entries(counts).sort((a,b)=> b[1]-a[1]).slice(0,5).map(([id,q])=>{ const p= products.find(x=>x.id===id); return (p? p.name : 'Unknown') + ' — '+ q; });
+  topSellingEl.textContent = sorted.length? sorted.join('\n') : 'No sales yet';
+  // recent
+  recentEl.textContent = sales.length? sales.slice(0,5).map(s=> s.number+' — '+ money(s.total)).join('\n') : 'No activity';
+  drawChart(); }
+
+// simple line chart for last 7 sales totals
+function drawChart(){ const last = sales.slice(0,7).reverse(); const w = salesChart.width; const h = salesChart.height; salesCtx.clearRect(0,0,w,h); if(last.length===0){ salesCtx.fillStyle='#94a3b8'; salesCtx.font='12px sans-serif'; salesCtx.fillText('No sales to show', 10, h/2); return }
+  const max = Math.max(...last.map(s=>s.total)); const pad = 20; const stepX = (w-2*pad)/(last.length-1||1);
+  salesCtx.beginPath(); salesCtx.strokeStyle='#06b6d4'; salesCtx.lineWidth=2; last.forEach((s,i)=>{ const x = pad + i*stepX; const y = h - pad - ((s.total/max)*(h-2*pad)); if(i===0) salesCtx.moveTo(x,y); else salesCtx.lineTo(x,y); salesCtx.fillStyle='#06b6d4'; salesCtx.fillRect(x-2,y-2,4,4); }); salesCtx.stroke();
+}
+
+// activity
+function addActivity(text){ // saved as part of sales array; also keep small log
+  // keep sales already updated; simply save sales log
+}
+
+// export / import
+exportBtn.addEventListener('click', ()=>{ const blob = new Blob([JSON.stringify({products, sales},null,2)], {type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='mvp-backup.json'; a.click(); URL.revokeObjectURL(url); });
+importBtn.addEventListener('click', ()=> fileInput.click()); fileInput.addEventListener('change', e=>{ const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = ev=>{ try{ const data = JSON.parse(ev.target.result); if(Array.isArray(data.products)){ products = data.products; sales = data.sales || []; save(); load(); alert('Imported'); } else alert('Invalid file'); }catch(err){ alert('Error parsing file') } }; r.readAsText(f); });
+resetBtn.addEventListener('click', ()=>{ if(confirm('Reset all data?')){ localStorage.removeItem(LS_PRODUCTS); localStorage.removeItem(LS_SALES); products=[]; sales=[]; cart=[]; save(); renderAll(); alert('Reset complete'); } });
+sampleBtn.addEventListener('click', ()=>{ if(confirm('Load sample demo products?')){ products = [ {id:uid(), name:'Rice 5kg', sku:'RICE5', price:420, qty:24, desc:'Basmati rice', lowAlert:5}, {id:uid(), name:'Sunflower Oil 1L', sku:'OIL1', price:180, qty:40, desc:'Cooking oil', lowAlert:8}, {id:uid(), name:'Toothpaste', sku:'TP01', price:75, qty:60, desc:'Mint paste', lowAlert:10} ]; sales=[]; save(); renderAll(); alert('Sample data loaded'); } });
+
+function renderAll(){ renderProducts(); renderDashboard(); renderCart(); }
+
+// utilities
+function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// init
+load();
+
+</script>
+</body>
+</html>
